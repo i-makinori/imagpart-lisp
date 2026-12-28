@@ -1,4 +1,15 @@
 __pycache__/
 *.pyc
-python/*.png
+.venv/
+output/
 .DS_Store
+/python/*.png
+/circuit/*.png
+/circuit/*.dat
+/circuit/*.npz
+/circuit/*.npy
+/circuit/*.cir
+!/circuit/mandel_1pixel.cir
+/proof/*.vo*
+/proof/*.glob
+/proof/.*.aux

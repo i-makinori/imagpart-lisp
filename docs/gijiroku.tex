@@ -1,0 +1,287 @@
+% LuaLaTeX でコンパイルしてください: lualatex gijiroku.tex (2回)
+\documentclass[11pt,a4paper]{ltjsarticle}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{enumitem}
+\usepackage[unicode,hidelinks]{hyperref}
+
+\newcommand{\Bew}{\mathrm{Bew}}
+\newcommand{\chk}{\mathtt{check}}
+\newcommand{\abs}[1]{\lvert #1\rvert}
+
+\title{議事録：複素函数論の形式化から数学者エージェントへ}
+\author{}
+\date{2026年12月28日（月）8:26--14:33（日本時間，中断を含む）\\公開版}
+
+\begin{document}
+\maketitle
+
+\noindent
+\textbf{参加者}：発案者（以下「発案」），Claude（以下「C」）\\
+\textbf{形式}：チャットによる討議
+
+\section*{要旨}
+複素函数論を形式化数学で学ぶことから始まり，議論は形式検証言語の設計，
+数学的活動と形式的証明の関係を経て，「数学者エージェント」の定式化に至った．
+その後，複素函数上の Lisp，マンデルブロ集合を描く回路，数列から式を提案するプログラムへ広がった．
+主な到達点は次の通りである．
+\begin{enumerate}[nosep]
+  \item 証明の検査（$x\,B\,y$）と証明の探索（$\Bew$ の部分函数）を区別し，
+        数学における「省略」を，探索で復元できるヒントとして捉えた．
+  \item 形式的証明は数学的活動のごく一部であり，問い・定義・公理の選択は
+        その外にある，という見方で一致した．
+  \item 数学者エージェントを，事実の総体に変換 $T$ を噛ませたものを圧縮する者
+        として定式化した．
+  \item 複素函数を実体とする Lisp を動かし，計算を函数空間の力学系として定義した．
+  \item マンデルブロ集合を描くアナログ回路を設計し，SPICE で動作を模擬した．
+\end{enumerate}
+
+\tableofcontents
+
+\section{複素函数論}
+\subsection{確認した内容}
+\begin{itemize}
+  \item 道具は Lean~4 と Mathlib とし，予備知識なしで組み直すことにした．
+  \item 複素数の掛け算は，平面の「回転＋拡大」である．$i$ を掛けることは
+        $90$ 度の回転に当たる．
+  \item 複素微分できるとは，実微分 $L$ が複素線形，すなわち
+        \[ L(i) = i\,L(1) \]
+        を満たすことである．$f=u+iv$ と書けば，コーシー・リーマンの方程式
+        $u_x=v_y,\ u_y=-v_x$ と同値になる．
+  \item 正則函数の強い性質（無限回微分可能，一致の定理，リウヴィルの定理）は，
+        コーシーの積分定理と積分公式から出る．
+        \[ f(w)=\frac{1}{2\pi i}\oint\frac{f(z)}{z-w}\,dz \]
+\end{itemize}
+
+\subsection{注意}
+C が示した Lean のコードは，定理名と主張を Mathlib のソースで確認しただけで，
+\textbf{コンパイルによる検証はしていない}．
+その後 Coq を用い，$c=-1$ が $M$ に属することを検証した（\texttt{proof/mandel.v}）．
+
+\subsection{共著の構想}
+発案：共同研究者を集め，月1回，1章ずつ草稿を持ち寄る．
+約1年半で草稿，さらに約1年半で第2版とする．
+
+C：約18章で現実的である．ただし章どうしが依存するため，最初に全章の定義と
+主要定理の主張だけを固め，第1章を試作して所要時間を測るとよい．
+
+\section{形式検証言語の設計}
+\subsection{$B$ と $\Bew$}
+ゲーデル（1931）の記法を用いる．
+\[ \Bew(y)\iff \exists x\,(x\,B\,y) \]
+
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+ & $x\,B\,y$ & $\Bew(y)$ \\
+\midrule
+意味 & $x$ は $y$ の証明である & $y$ は証明可能である \\
+計算 & 原始再帰的（必ず判定が終わる） & 半決定可能（上限のない $\exists$） \\
+処理系での役割 & カーネル & タクティクや補題探索が証人 $x$ を探す \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{itemize}
+  \item 発案：カーネルは，公理を差し替えられるマルチワールドモデルでよい．
+        数学のプログラムなら，$B$ 自体を定義できるべきである．
+  \item 省略とは，証明 $x$ の代わりにヒント $h$ だけを書くことである．
+        探索は決定的で，上限つきであることが望ましい．
+        \[ \Bew_n(y) = \exists x\le n\,(x\,B\,y) \quad\text{は原始再帰的である．} \]
+  \item レーブの定理により，「$\Bew_A(y)\to y$」が $A$ で証明できるのは，
+        $y$ が $A$ で証明できる場合に限る．証明を省くには，より強い世界が要る．
+\end{itemize}
+
+\subsection{論理式としての $B$ とプログラムの対応}
+発案者の問いは，$B$ の論理式による定義と，計算機上のプログラムとの対応であった．
+必要なのは次の正当性であり，カリー＝ハワード対応そのものではない．
+\[ \chk(x,y)=\mathtt{true}\iff x\,B\,y \]
+$B$ を初めから原始再帰函数として定義すれば，定義が計算を兼ね，この隙間は生じない．
+
+\subsection{トポス}
+発案者の提案による．$B$ が決定可能であることは，次の分解として書ける．
+\[ B:\ N\times N\xrightarrow{\ \chk\ }2\longrightarrow\Omega \]
+実効トポスでは，$B$ は分解でき，$\Bew$ は一般に分解できない．
+トポスはカーネルには入れず，世界と翻訳の意味論に使う，という整理になった．
+
+\subsection{自作することの意義}
+発案：Lean，Agda，Mizar，Metamath など，すでに多くの処理系がある．
+
+C：汎用言語を新たに作る価値は薄い．独自性があるとすれば省略の扱いであり，
+それは Lean の上の層としても作れる．
+
+\subsection{Mizar}
+基礎は Tarski--Grothendieck 集合論である．
+
+\section{数学とは何か}
+\begin{itemize}
+  \item 発案：現代の数学は，カオスを都合よく解釈するために選び出された道具の総体
+        ではないか．それは数学なのか．
+  \item C：問いを選ぶのは人間だが，答えは人間の自由にならない．
+        両方が揃って数学になる，と考える．
+  \item 発案：小中学校の代数には，発見的な議論も天下りの解法もある．
+        命題を逐一書き下す証明は，数学的活動のごく一部ではないか．
+  \item C：同意する．天下りの解法とは，証人 $x$ だけを渡すことである．
+        実際の数学では，証明すべき命題 $y$ や定義のほうも変わる．
+  \item 発案：$B$ や $\Bew$ の定義自体も天下り的になりがちである．
+  \item C：実際の推論から規則を取り出した例に，ゲンツェンの自然演繹がある．
+        体系は，失敗の記録としても読める（例：「$0$ でない数で割ってよい」）．
+  \item 発案：人間の数学は，総当たりより効率的な $\Bew$ のはずである．その理由は，
+        物理世界の性質，人間のハードウェア，魂や神への解釈のクセであろう．
+  \item C：失うのは全域性より完全性である．レヴィンの万能探索で言えば，
+        これらのクセは定数倍の中に隠れている．
+\end{itemize}
+
+\section{数学者エージェント}
+\subsection{並列 ATP との違い}
+発案：遺伝的プログラミングで解法の癖を進化させても，それは並列 ATP である．
+数学者プログラムなら，$0$ や $1$ を発見し，ZFC もどきを提案し，
+間違え，間違いを発見できるべきである．
+
+C：変化の対象を，探索戦略だけでなく
+（言語，公理，予想，補題集，探索戦略）の全体に広げる必要がある．
+また，証明済みのものと，信じているだけのものを分けて持つ必要がある．
+
+\subsection{定式化}
+発案者による原案は次の通り（変換に関する後の補足を含む）．
+\begin{quote}
+ランダムネスを，ある宇宙で成立しうる事実の総体とする．
+エージェントは基礎言語に直接触れられず，ランダムネスの一部だけを見て，
+他の部分を推論する．推論は，変換を噛ませたランダムネスの略記である．
+正しく，かつよりよく圧縮する推論が，良い推論である．
+大部分は，例外の発見によって棄却されがちになる．
+\end{quote}
+
+C による整理は次の通り．事実の総体を $R$，見えている部分を $D$，変換を $T$，
+$T(D)$ を説明する仮説を $H$ とする．
+\[
+  \text{得点}=\abs{D}-\bigl(\abs{T}+\abs{H}+\abs{\text{例外}}
+  +\lambda\,\abs{\text{捨てた分}}\bigr)
+\]
+
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+議論に出たもの & 式での位置 \\
+\midrule
+物理世界の性質 & $R$ \\
+人間のハードウェア & 初めから固定された $T$ \\
+発明された概念（$0$，複素数など） & 後から選んだ $T$ \\
+価値観やクセ & $\lambda$ と，$H$ を探す順番 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{itemize}
+  \item ATP は $T$ を固定して $H$ の帰結を探す．数学者は $T$ も変える．
+  \item 基礎言語に触れられないので，エージェントは推論が $R$ で真であることを
+        確証できない．見えている事実による反証だけができる．
+  \item 残った部分が本当に圧縮不能か，規則を見落としているだけかは，
+        一般には決められない．
+  \item 近い先行理論に，ソロモノフの帰納推論，最小記述長原理，
+        シュミットフーバーの「圧縮の進歩」がある．新規性の主張には文献調査が要る．
+\end{itemize}
+
+\section{講義「AI入門」の構想}
+発案：1年生に，コルモゴロフ複雑さ，Lisp，形式的証明，チャイティンの $\Omega$，不完全性定理を板書で議論する．
+\begin{itemize}[nosep]
+  \item 「短く書けるとは何か」を一本の筋とする．損失（交差エントロピー）は，1記号あたりのビット数である．
+  \item 発案：縮むものを見分け，縮め方を自分で書くプログラムを\textbf{自然科学者プログラム}と呼ぶ．
+        C：復元器の長さを費用に数え，次に何を見るか（実験）も選ばせる．
+  \item 発案：数学者は，物理学者にとっての物理学者である．
+\end{itemize}
+
+\section{複素函数の上の Lisp}
+発案：複素函数で Pure Lisp を実装し，Lisp on Lisp の値を複素平面に写す．
+目標は，自己適用の埋め込みをマンデルブロ集合 $M$ に写す函数の特定である．
+\subsection{S式を函数にする}
+\[ \mathrm{nil}=0,\qquad \mathrm{cons}(f,g)(z)=1+z\bigl(f(z^2)+z\,g(z^2)\bigr) \]
+car と cdr は，$(h(z)-1)/z$ の偶部と奇部から得られる．
+Lisp で書いた Lisp に append を計算させ，直接計算した結果と多項式として一致した．
+\begin{center}\includegraphics[width=\linewidth]{fig/complex_lisp.png}\end{center}
+\subsection{cons の意味を変えると $M$ になる}
+発案：何かの変換を噛ませれば $M$ になるのではないか．図の連続変形では穴の有無が違うため不可能だが，
+$\mathrm{cons}(f,g)=fg+c$ とすれば，$x\mapsto(x\,.\,x)$ が $x\mapsto x^2+c$ となる．
+\begin{center}\includegraphics[width=\linewidth]{fig/lisp_mandelbrot.png}\end{center}
+\subsection{力学系としての計算}
+発案：微分力学系または差分力学系とし，時間は無限大まで認め，$\lambda$ 項も定義する．
+状態を函数 $h$，1歩の計算を $\Phi$ として $h(t+\delta t)=\Phi(h(t))$ と定めた．
+\begin{itemize}[nosep]
+  \item $2+2$ は不動点に入る（停止）．$\Omega$ は初めから動かない．$M\,a\,M$ は周期2で振動する．
+  \item $Y f$ は止まらないが，$t\to\infty$ で $L(z)=1+z^3+z^2L(z^2)$ に収束する．
+\end{itemize}
+未解決：$\Phi$（eval）を，函数への自然な操作として書くこと．
+\begin{center}\includegraphics[width=\linewidth]{fig/lisp_dynamics.png}\end{center}
+\subsection{計算可能な還元の問題}
+$\Bew(y)\iff f(y)\notin M$ となる計算可能な $f$ はあるか．C は答えを知らない．文献調査が要る．
+
+\section{AI 時代の数学}
+\begin{itemize}
+  \item 2026年11月20日，L.~Alpöge 氏が Claude を用いたリーマン予想の証明を，約1740万行の Lean コードとして公開した．
+        複数の検査器が受理しているが，人間による理解と査読は途上と報じられている（出典は \texttt{docs/README.md}）．
+  \item 発案：証明のアウトラインしか知らない人，証明を与えられるだけの人は数学者か．
+        C：疑問が出たときに降りていけるかで決まる．証明の産出は十分条件ではない．
+  \item 発案：岡潔は偉大な数学者である．「0までが数学」．（この言葉の出典は，検索では確認できなかった．）
+  \item 発案：どの形式体系を選んでも，行き着く最後は「私は私を証明できない」である．
+\end{itemize}
+
+\section{マンデルブロ集合を描く機械}
+\subsection{アナログ回路}
+\[ x'=(x-y)(x+y)+a,\qquad y'=x\,(2y)+b \]
+乗算器 AD633 を2個使う．SPICE（部品は簡易モデル，論理部は理想素子）で $80\times80$ 点を描き，
+内外の判定が数式と違ったのは 126 点（1.97\%）であった．
+途中，C の配線ミス（$1\,\mathrm{k}\Omega$ と $3\,\mathrm{k}\Omega$ の逆接続）が SPICE で見つかり，修正した．
+\begin{center}\includegraphics[width=\linewidth]{fig/spice_mandelbrot.png}\end{center}
+\subsection{連続時間では $M$ は現れない}
+$dz/dt=z^2+c,\ z(0)=0$ が発散するのは，$c$ が正の実数のときだけである．複雑さは時間を刻むことで生じる．
+\subsection{平面をまるごと写す}
+発案：値を1つずつではなく，平面全体を写せないか．
+絵の引き戻し $g(z)\mapsto g(z^2+c)$ は，函数に対しては\textbf{線形}で，掛け算が要らない．
+\begin{itemize}[nosep]
+  \item 回路版：セル $z$ をセル $z^2+c$ につなぐ配線だけで，ジュリア集合が残る（$32\times32$，配線530本）．
+  \item 光版：高さ $\frac13\operatorname{Re}(z^3)$ の面が光を $\bar z^2$ の向きへ曲げる．確かめたのは式だけである．
+  \item 発案：反復写像なので，RNN の学習データとみなせる．でたらめな絵20枚で配線はすべて確定したが，
+        全点灯からの記録だけでは，1本も確定しなかった．
+\end{itemize}
+\begin{center}\includegraphics[width=\linewidth]{fig/plane_map.png}\end{center}
+\begin{center}\includegraphics[width=.8\linewidth]{fig/wired_julia.png}\end{center}
+\subsection{集合としての定義}
+充填ジュリア集合は $X=D\cap f^{-1}(X)$ の最大不動点である．形式化では，コンパクト性が示しやすい．
+
+\section{数列から式を提案する}
+発案：ある数列が，どの方程式に属するかを提案させる．
+\begin{itemize}[nosep]
+  \item 模擬回路の電圧列から，$x^2-y^2+a$ と $2xy+b$ をほぼ復元した（余分な微小項と，部品のずれに当たる定数も出た）．
+  \item 順番を混ぜた列には，規則を提案しなかった．候補の項は C が選んだものである．
+\end{itemize}
+
+\section{未決事項と次の課題}
+\subsection*{未決事項}
+\begin{enumerate}[nosep]
+  \item $\lambda$（何を捨ててよいか）は，設計者が与えるか，エージェントの必要から決まるか．
+  \item $\abs{\text{捨てた分}}$ をどう測るか．最短記述は計算できないため，近似法も要る．
+  \item 共著の目標は，学び直しの入門書か，形式化ライブラリか．
+  \item 省略の復元に失敗したとき，止まるか，穴として記録して進むか．
+  \item 白黒の動画だけを見せた機械は，隠れ状態として複素数を発明するか．
+\end{enumerate}
+
+\subsection*{実験案：$0$ の発見}
+正の整数と足し算だけの世界で，記述長を短くする圧力だけを与えたとき，
+$0$ に当たる記号は現れるか．現れないなら，何を足せば現れるか．
+\begin{itemize}[nosep]
+  \item C の予想：圧縮の圧力だけでは現れない．
+  \item 発案者の予想：未記入（\hspace{8em}）
+\end{itemize}
+
+\subsection*{宿題（複素函数論）}
+\begin{enumerate}[nosep]
+  \item 点 $2+i$ に $i$ を掛けると，どこに移るか．図で確かめる．
+  \item $f(z)=z^2$ について，$z=i$ の近くの小さなずれは，何度回って何倍になるか．
+  \item $f(z)=\operatorname{Re}z$ が，どの点でも複素微分可能でないことを示す．
+  \item 次の空欄を埋め，$c=-2$ で確かめてから証明する．\\
+        $\mathrm{div}(x,y):\Leftrightarrow$ \underline{\hspace{9em}}\quad
+        $\forall x,y\,(\underline{\hspace{6em}}\to\mathrm{div}(x,y))$
+\end{enumerate}
+
+\end{document}

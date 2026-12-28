@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><title>複素函数の実験室</title>
-<meta name="claude:search" content="複素函数、マンデルブロ集合、ジュリア集合、Lisp、ラムダ計算を手で動かして試す日本語の実験アプリ。平面をまるごと写すLED盤、Lisp on Lisp、λ項の軌道、アナログ回路の模擬の4つの画面がある。朱色と白の配色。fractal explorer, complex dynamics playground.">
+<meta name="claude:search" content="複素函数、マンデルブロ集合、ジュリア集合、Lisp、ラムダ計算を手で動かして試す日本語の実験アプリ。平面をまるごと写すLED盤、Lisp on Lisp、λ項の軌道、アナログ回路の模擬、数列から漸化式を提案する道具の5つの画面がある。朱色と白の配色。fractal explorer, complex dynamics playground.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -21,7 +21,7 @@ textarea,output,.code{font-family:ui-monospace,Consolas,monospace;font-size:15px
 output{display:block;background:var(--soft);border-radius:8px;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
-<header><h1>複素函数の実験室</h1><nav aria-label="実験台" id="nav"><a href="#plane">平面を写す</a><a href="#lisp">Lisp</a><a href="#lam">λ項</a><a href="#circuit">アナログ回路</a></nav></header>
+<header><h1>複素函数の実験室</h1><nav aria-label="実験台" id="nav"><a href="#plane">平面を写す</a><a href="#lisp">Lisp</a><a href="#lam">λ項</a><a href="#circuit">アナログ回路</a><a href="#guess">式を当てる</a></nav></header>
 <main>
 <section id="v-plane"><h2>配線だけで描くジュリア集合</h2>
 <p>各 LED は、z² + c の位置にある LED を見ています。「1回写す」で、見た先の明るさを全部が一斉に写し取ります。</p>
@@ -51,6 +51,9 @@ output{display:block;background:var(--soft);border-radius:8px;padding:12px;white
 <output id="cout" aria-live="polite"></output><h3>「平面を写す」で選んだ c の波形</h3><canvas id="wave" width="560" height="240"></canvas>
 <p class="mute">応答の遅れや発振は含みません。それを見るには、付属の SPICE の回路を使ってください。</p></div></div></section>
 
+<section id="v-guess"><h2>数列から式を当てる</h2><p>1列なら次の値、2列（x, y）なら次の組を決める式を探します。「ずれ＋式の長さ」が小さい順に提案し、縮まなければ提案しません。</p>
+<div class="two"><div><label for="seq">数列（空白・カンマ区切り、2列なら1行に1組）</label><textarea id="seq" rows="10" spellcheck="false"></textarea><div class="row"><button class="main" id="find">式を探す</button><div><label for="spre">例</label><select id="spre"></select></div></div></div>
+<div><canvas id="fit" width="560" height="300"></canvas><output id="gout" aria-live="polite"></output></div></div></section>
 </main>
 <script>
 {
@@ -151,8 +154,23 @@ function circuit(){const ge=$('ge').value/100,of=$('of').value/1000,no=$('no').v
   const[a,b]=C(),rec=[[0,0]];run(a*U,b*U,0,rec);lines($('wave'),[rec.map(p=>p[0]),rec.map(p=>p[1])],['x [V]','y [V]'],11);$('cout').textContent=`内外の判定が理想と違う点　${(100*bad/W/W).toFixed(2)}%（${W}×${W} 点、最大 ${N} 回）\n波形の c = ${cstr(a,b)}`}
 let ct;for(const i of['ge','of','no'])on(i,'input',()=>{clearTimeout(ct);ct=setTimeout(circuit,60)});
 
+/* ---- 式を当てる ---- */
+const SP=[['ロジスティック写像',()=>{let x=.31,o=[];for(let i=0;i<40;i++){o.push(x.toFixed(6));x=3.7*x*(1-x)}return o.join(' ')}],['フィボナッチ',()=>{let a=1,b=1,o=[];for(let i=0;i<20;i++){o.push(a);[a,b]=[b,a+b]}return o.join(' ')}],['円周率の桁',()=>'3141592653589793238462643383279502884197169399375105820974944592'.split('').join(' ')],['平方数',()=>Array.from({length:20},(_,i)=>(i+1)**2).join(' ')],['z² + c の軌道（2列）',()=>{let x=0,y=0,o=[];for(let i=0;i<40;i++){o.push(x.toFixed(6)+', '+y.toFixed(6));[x,y]=[x*x-y*y-.5,2*x*y+.55]}return o.join('\n')}],['雑音入りの減衰振動',()=>{const r=rng(3);let p=0,x=1,o=[];for(let i=0;i<60;i++){o.push((x+.002*(r()-.5)).toFixed(5));[p,x]=[x,1.85*x-.95*p]}return o.join(' ')}]];
+function solve(A,b){const m=b.length;for(let i=0;i<m;i++){let p=i;for(let k=i+1;k<m;k++)if(Math.abs(A[k][i])>Math.abs(A[p][i]))p=k;if(Math.abs(A[p][i])<1e-11)return null;[A[i],A[p]]=[A[p],A[i]];[b[i],b[p]]=[b[p],b[i]];for(let k=i+1;k<m;k++){const f=A[k][i]/A[i][i];for(let j=i;j<m;j++)A[k][j]-=f*A[i][j];b[k]-=f*b[i]}}for(let i=m-1;i>=0;i--){for(let j=i+1;j<m;j++)b[i]-=A[i][j]*b[j];b[i]/=A[i][i]}return b}
+function best(L,y,maxm){const ks=Object.keys(L),N=y.length,mean=y.reduce((a,b)=>a+b,0)/N,vr=y.reduce((a,b)=>a+(b-mean)**2,0)/N;if(vr<1e-300)return{null0:0,out:[{b:-1e9,s:['1'],w:[mean]}],gain0:1e9};
+  const sc=ks.map(k=>Math.sqrt(L[k].reduce((a,b)=>a+b*b,0)/N)||1),Q=ks.map((k,i)=>L[k].map(v=>v/sc[i])),dot=(a,b)=>{let s=0;for(let i=0;i<N;i++)s+=a[i]*b[i];return s/N},G=Q.map(a=>Q.map(b=>dot(a,b))),B=Q.map(a=>dot(a,y)),nul=Math.log(N),out=[];
+  const go=(st,s)=>{if(s.length){const w=solve(s.map(i=>s.map(j=>G[i][j])),s.map(i=>B[i]));if(w){let e=0;for(let t=0;t<N;t++){let v=y[t];s.forEach((i,q)=>v-=w[q]*Q[i][t]);e+=v*v}out.push({b:N*Math.log(e/N/vr+1e-11)+s.length*(Math.log(N)+2*Math.log(ks.length)),s:s.map(i=>ks[i]),w:w.map((v,q)=>v/sc[s[q]]),e:Math.sqrt(e/N)})}}if(s.length<maxm&&s.length<N-3)for(let i=st;i<ks.length;i++)go(i+1,[...s,i])};go(0,[]);out.sort((a,b)=>a.b-b.b);return{out,nul}}
+const eq=r=>r.s.map((k,i)=>{const w=r.w[i],a=Math.abs(w),t=a>=1e4||a<1e-3?a.toExponential(3):fmt(a,4);return(w<0?'− ':i?'+ ':'')+(k==='1'?t:(t==='1'?'':t+' ')+k)}).join(' ');
+function guess(){const rows=$('seq').value.trim().split(/\n+/).map(l=>l.split(/[\s,;、，]+/).filter(Boolean).map(Number)),two=rows.length>5&&rows.every(r=>r.length===2),bad=rows.flat().some(v=>!isFinite(v)),O=$('gout');if(bad){O.textContent='数字ではないものが混ざっています。';return}
+  if(!two){const s=rows.flat();if(s.length<8){O.textContent='短すぎます。8個以上の数を入れてください。';return}const T=[...s.keys()].slice(1,-1),x=T.map(i=>s[i]),p=T.map(i=>s[i-1]),y=T.map(i=>s[i+1]),L={'1':x.map(()=>1),'x':x,'p':p,'n':T.map(i=>i+1),'x²':x.map(v=>v*v),'x·p':x.map((v,i)=>v*p[i]),'p²':p.map(v=>v*v),'x³':x.map(v=>v**3)},{out,nul}=best(L,y,3),r=out[0],gain=r?nul-r.b:0;
+    if(gain<10){O.textContent=`規則を提案しません。\n調べた候補では、式を書く長さの分だけ損をします（${s.length} 個の数）。\nこれは「ランダムだ」という証明ではなく、「この候補の中には見つからない」という意味です。`;lines($('fit'),[s],['数列'],0);return}
+    const f=(r,x,p,n)=>r.s.reduce((a,k,i)=>a+r.w[i]*({'1':1,x,p,n,'x²':x*x,'x·p':x*p,'p²':p*p,'x³':x**3})[k],0),fit=[NaN,NaN,...T.map((n,i)=>f(r,x[i],p[i],n+1))],q=s.slice(-2),nx=[];for(let i=0;i<4;i++){const v=f(r,q[1],q[0],s.length+i);nx.push(v);q.shift();q.push(v)}
+    O.textContent='x は今の値、p は1つ前の値、n は何番目か\n\n'+out.slice(0,3).filter(r=>nul-r.b>=10).map((r,i)=>`${i?'次点':'提案'}　次 = ${eq(r)}\n　　　ずれ ${(r.e??0).toExponential(1)}　縮んだ量 ${Math.round(nul-r.b)}`).join('\n')+`\n\nこの先の予想　${nx.map(v=>fmt(v,4)).join(', ')}`;const nm=['数列','提案した式'];nm.dash=true;lines($('fit'),[s,fit],nm,0);return}
+  const x=rows.slice(0,-1).map(r=>r[0]),y=rows.slice(0,-1).map(r=>r[1]),L={'1':x.map(()=>1),x,y,'x²':x.map(v=>v*v),'x·y':x.map((v,i)=>v*y[i]),'y²':y.map(v=>v*v)};let t='';for(const k of[0,1]){const{out,nul}=best(L,rows.slice(1).map(r=>r[k]),3),r=out[0];t+=`次の ${'xy'[k]} = ${r&&nul-r.b>=10?eq(r)+`\n　　　ずれ ${(r.e??0).toExponential(1)}　縮んだ量 ${Math.round(nul-r.b)}`:'規則を提案しません'}\n`}O.textContent=t+'\n候補は 1, x, y, x², x·y, y² のうち3項までです。';lines($('fit'),[rows.map(r=>r[0]),rows.map(r=>r[1])],['x','y'],0)}
+$('spre').innerHTML='<option value="">選ぶ</option>'+SP.map((p,i)=>`<option value="${i}">${p[0]}</option>`).join('');$('seq').value=SP[0][1]();on('find','click',guess);on('spre','change',e=>{if(e.target.value!==''){$('seq').value=SP[e.target.value][1]();e.target.value='';guess()}});
+
 /* ---- 画面の切り替え ---- */
-const start={plane(){newC();tap();tap();tap()},lisp(){runLisp(1)},lam(){lamStart();lamStep(8)},circuit},done={};
+const start={plane(){newC();tap();tap();tap()},lisp(){runLisp(1)},lam(){lamStart();lamStep(8)},circuit,guess},done={};
 function route(){let v=location.hash.slice(1);if(!start[v])v='plane';for(const k in start)$('v-'+k).classList.toggle('on',k===v);for(const a of $('nav').children)a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');if(v!=='plane')stop();if(!done[v]||v==='circuit'){done[v]=1;start[v]()}}
 addEventListener('hashchange',route);route();
 }

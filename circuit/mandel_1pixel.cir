@@ -1,0 +1,78 @@
+* analog mandelbrot
+
+* AD633 の動作モデル: 差動乗算 + Z, 帯域 1 MHz, スルーレート 20 V/us, 出力上限 +-11 V, 出力オフセット
+.subckt AD633 x1 x2 y1 y2 z w params: os=0 ge=0
+Bp p 0 V = max(-11, min(11, (V(x1)-V(x2))*(V(y1)-V(y2))/10*(1+{ge}) + V(z) + {os}))
+Bi 0 q I = 1n*20e6*tanh((V(p)-V(q))*6.283e6/20e6)
+Cq q 0 1n
+Eo w 0 q 0 1
+Rz z 0 10meg
+.ends
+* LF398 の動作モデル: 保持容量 1 nF, 充電電流 5 mA まで, 保持時の飛び約 10 mV, 漏れ
+.subckt SH in out ck params: os=0
+Bi 0 h I = V(ck)>2.5 ? 5m*tanh((V(in)+{os}-V(h))/1.5) : 0
+Ch h 0 1n
+Cj ck h 2p
+Rl h 0 50g
+Eo out 0 h 0 1
+.ends
+* オペアンプ: 利得帯域 3 MHz, +-12 V まで
+.subckt OPA p n o
+Bg 0 a I = 1u*(V(p)-V(n))
+Ra a 0 100g
+Ca a 0 0.05305p
+Bo o1 0 V = max(-12, min(12, V(a)))
+Ro o1 o 50
+.ends
+
+Va a 0 PWL(
++ 0 -2.5
++ 0.00068 -2.5
++ 0.000681 0.75
++ 0.00136 0.75
++ 0.001361 -2.5)
+Vb b 0 PWL(
++ 0 0
++ 0.00068 0
++ 0.000681 0
++ 0.00136 0
++ 0.001361 -2.5)
+Vc1 c1 0 PULSE(0 5 0.5u 50n 50n 9u 2e-05)
+Vc2 c2 0 PULSE(0 5 10.5u 50n 50n 9u 2e-05)
+Vrs rs 0 PULSE(5 0 1.9980000000000002e-05 50n 50n 0.0006598 0.00068)
+* 反転器 yn = -y
+Xinv 0 inn yn OPA
+Ri1 y inn 10k
+Ri2 yn inn 10100.0
+Ci inn 0 5p
+Cf yn inn 5p
+* x' = (x-y)(x+y)+a   y' = x*2y+b   （W-Z間 1k, Z-加算入力間 3k で利得4）
+Xm1 x y x yn z1 w1 AD633 os=0.01 ge=0.005
+R11 z1 a 3k
+R12 w1 z1 1k
+Xm2 x 0 y yn z2 w2 AD633 os=-0.008 ge=-0.005
+R21 z2 b 3k
+R22 w2 z2 1k
+* 1段目は phi1 で計算結果を取り込み、2段目は phi2 で次の値として出す（リセット中は 0 V）
+Xs1 w1 mx c1 SH os=0.003
+Xs2 w2 my c1 SH os=-0.002
+Bx sx 0 V = V(rs)>2.5 ? 0 : V(mx)
+By sy 0 V = V(rs)>2.5 ? 0 : V(my)
+Xs3 sx x c2 SH os=-0.002
+Xs4 sy y c2 SH os=0.003
+* 比較器（|x|,|y| > 2 = 5 V）とラッチ
+Bl 0 la I = V(rs)>2.5 ? -1m*V(la) : ((abs(V(x))>5.02 || abs(V(y))>5.02) && V(c2)<2.5 && V(la)<5 ? 5m : 0)
+Cl la 0 1n
+Rla la 0 100g
+* 発散までの時間を溜める容量（輝度信号）
+Bk 0 k I = V(rs)>2.5 ? -1m*V(k) : (V(la)<2.5 ? 10n/2e-05*1e-3*20 : 0)
+Ck k 0 200n
+Rk k 0 100g
+.options method=gear reltol=1e-3 abstol=1e-10 vntol=1e-5 
+.control
+save x y la k w1 w2
+tran 0.2u 0.00204 0 1u
+wrdata out.dat v(x) v(y) v(la) v(w1)
+quit
+.endc
+.end
