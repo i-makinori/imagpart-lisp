@@ -13,7 +13,7 @@ VPY = VENV / ('Scripts/python.exe' if WIN else 'bin/python')
 # 名前, 説明, 種類, 対象, 引数, 結果の図, 外部ソフト
 ITEMS = [
  ('触って試す', None),
- ('実験室アプリ', '平面の写像、Lisp、λ項、アナログ回路、式当てを、ブラウザの画面で動かします。追加の部品は要りません。', 'open', 'index.html', [], None, None),
+ ('実験室アプリ', '平面の写像、Lisp、λ項、アナログ回路、式当てを、ブラウザの画面で動かします。追加の部品は要りません。', 'open', 'public/index.html', [], None, None),
  ('議事録（PDF）', '議論のまとめ（公開版）を開きます。', 'open', 'docs/gijiroku.pdf', [], None, None),
  ('Lisp と函数', None),
  ('S式の零点', '深さ5以下のS式すべての零点と、埋め込みの射影を描きます。約1分かかります。', 'py', 'python/lisp_fractal.py', [], 'lisp_fractal.png', None),
@@ -78,7 +78,7 @@ def shortcut():
 def gui():
     try: import tkinter as tk; from tkinter import ttk, font
     except ImportError:
-        print('画面の部品 tkinter がありません。Ubuntu / Debian なら  sudo apt install python3-tk  を実行してください。\nアプリ本体だけをブラウザで開きます。'); open_path(HERE / 'index.html'); return
+        print('画面の部品 tkinter がありません。Ubuntu / Debian なら  sudo apt install python3-tk  を実行してください。\nアプリ本体だけをブラウザで開きます。'); open_path(HERE / 'public/index.html'); return
     out = out_dir(); q = queue.Queue(); state = {'p': None, 'it': ITEMS[1], 'img': None}
     root = tk.Tk(); root.title('複素函数の実験室'); h = min(800, root.winfo_screenheight() - 90); root.geometry(f'1060x{h}'); root.minsize(820, 560)
     try: state['icon'] = tk.PhotoImage(file=str(HERE / 'icon.png')); root.iconphoto(True, state['icon'])

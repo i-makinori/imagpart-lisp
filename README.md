@@ -5,14 +5,18 @@ S式の実体が複素函数（整数係数の多項式）である、小さな 
 
 名前は、複素数の虚部を返す Common Lisp の函数 `imagpart` から取りました。
 
-![実験室の画面](docs/screenshot.png)
+**[ブラウザで弄る → https://i-makinori.github.io/imagpart-lisp/](https://i-makinori.github.io/imagpart-lisp/)**
+
+[![実験室の画面](public/screenshot.png)](https://i-makinori.github.io/imagpart-lisp/)
 
 **試作であり、内容は検証中です。** 間違いや似た研究をご存じの方は、Issue で教えてください。
 
 ## 実験室（ブラウザ）
 
-`index.html` をブラウザで開くだけです。インストールもサーバーも要りません。
+[公開ページ](https://i-makinori.github.io/imagpart-lisp/)を開くか、手元の `public/index.html` をブラウザで開くだけです。インストールもサーバーも要りません。
 （文字の表示に Google Fonts を読み込みます。通信できないときは、手元のフォントで表示されます。）
+
+「いまの状態のリンクをコピー」で、自分の式や c を、そのまま人に渡せます。
 
 | 画面 | できること |
 |---|---|
@@ -68,6 +72,11 @@ S式を、整数係数の多項式で表します。nil は 0、n 番目のア�
 $$\mathrm{cons}(f,g)(z)=1+z\bigl(f(z^2)+z\,g(z^2)\bigr)$$
 
 (h(z) − 1)/z の偶部が car、奇部が cdr になります。詳しくは[解説](docs/complex-lisp.md)にあります。
+
+## 公開のしくみ
+
+公開ページに載るのは `public/` の中だけです。`main` に push すると、`.github/workflows/pages.yml` が `public/` を GitHub Pages に送ります。
+公開ページからほかのファイルへは、`../` ではなく GitHub の URL でリンクしてください（`public/` の外は公開ページに存在しません）。
 
 ## 知っておいてほしいこと
 

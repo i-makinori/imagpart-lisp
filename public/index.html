@@ -1,7 +1,10 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><title>複素函数の実験室</title>
 <meta name="claude:search" content="複素函数、マンデルブロ集合、ジュリア集合、Lisp、ラムダ計算を手で動かして試す日本語の実験アプリ。平面をまるごと写すLED盤、Lisp on Lisp、λ項の軌道、アナログ回路の模擬、数列から漸化式を提案する道具の5つの画面がある。朱色と白の配色。fractal explorer, complex dynamics playground.">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta property="og:title" content="複素函数の実験室 — imagpart-lisp"><meta property="og:description" content="S式が複素函数でできた小さな Lisp と、マンデルブロ集合、λ項、アナログ回路を、ブラウザで弄れる試作です。">
+<meta property="og:image" content="https://i-makinori.github.io/imagpart-lisp/screenshot.png"><meta property="og:url" content="https://i-makinori.github.io/imagpart-lisp/"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#1c0f0d);--ink:light-dark(#2a1210,#fbeae6);--mute:light-dark(#77544e,#c9a59e);--red:light-dark(#d93a20,#ff6a4d);--field:light-dark(#d93a20,#a82a15);--line:light-dark(#e9d3ce,#4a2b26);--soft:light-dark(#fdf0ed,#2a1714);--led0:#240d0a;--led1:#ff5a3c}
@@ -18,6 +21,8 @@ button{font:inherit;min-height:44px;padding:6px 16px;border:1px solid var(--red)
 label{display:block;font-size:14px;color:var(--mute)}input,select,textarea{font:16px/1.5 inherit;font-family:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px;width:100%}
 textarea,output,.code{font-family:ui-monospace,Consolas,monospace;font-size:15px}input[type=range]{accent-color:var(--red);padding:0;border:0}.num{width:8.5em}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}canvas{display:block;width:100%;border-radius:8px;background:var(--led0)}#mset{cursor:crosshair;touch-action:none}.led{image-rendering:pixelated}
+[hidden]{display:none!important}
+footer{max-width:1240px;margin:auto;padding:20px max(4vw,16px) 40px;border-top:1px solid var(--line)}footer a{color:var(--red);display:inline-block;padding:8px 14px 8px 0}
 output{display:block;background:var(--soft);border-radius:8px;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
@@ -55,6 +60,11 @@ output{display:block;background:var(--soft);border-radius:8px;padding:12px;white
 <div class="two"><div><label for="seq">数列（空白・カンマ区切り、2列なら1行に1組）</label><textarea id="seq" rows="10" spellcheck="false"></textarea><div class="row"><button class="main" id="find">式を探す</button><div><label for="spre">例</label><select id="spre"></select></div></div></div>
 <div><canvas id="fit" width="560" height="300"></canvas><output id="gout" aria-live="polite"></output></div></div></section>
 </main>
+<footer><div class="row"><button id="share">いまの状態のリンクをコピー</button><span id="shared" class="mute" role="status"></span></div>
+<label for="link" id="linkl" hidden>共有リンク</label><input id="link" readonly hidden>
+<p><a href="https://github.com/i-makinori/imagpart-lisp">ソースコード（GitHub）</a><a href="https://github.com/i-makinori/imagpart-lisp/blob/main/docs/complex-lisp.md">Lisp の解説</a><a href="https://github.com/i-makinori/imagpart-lisp/issues">間違いや感想を知らせる</a></p>
+<p class="mute">試作で、内容は検証中です。計算はこのブラウザの中だけで行い、入力をどこかへ送ることはありません。共有リンクには、入力した内容がそのまま入ります。コードと文章は AI（Claude）との対話で作りました。</p></footer>
+<noscript><p style="padding:16px">このページは JavaScript で動きます。有効にして、もう一度開いてください。</p></noscript>
 <script>
 {
 const $=i=>document.getElementById(i),fmt=(x,d=3)=>(+x.toFixed(d)).toString().replace('-','−'),css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -85,7 +95,7 @@ function drawM(){const cv=$('mset'),g=cv.getContext('2d'),W=cv.width;
     const k=(j*W+i)*4,f=n===150?0:Math.pow(n/60,.55);base.data[k]=n===150?255:Math.min(255,45+230*f);base.data[k+1]=n===150?232:Math.min(255,16+150*f*f);base.data[k+2]=n===150?226:Math.min(255,12+90*f*f);base.data[k+3]=255}}
   g.putImageData(base,0,0);const[a,b]=C(),x=(a-VX)/VS*W,y=(-b-VY)/VS*W;g.strokeStyle='#fff';g.lineWidth=5;g.beginPath();g.arc(x,y,8,0,7);g.stroke();g.strokeStyle='#d93a20';g.lineWidth=2.5;g.beginPath();g.arc(x,y,8,0,7);g.stroke()}
 const C=()=>[+$('cre').value||0,+$('cim').value||0];let led,wire,n,taps=0,timer=0,still=false;const R=1.7;
-function build(){n=+$('res').value;const[a,b]=C();led=new Uint8Array(n*n+1).fill(1);led[n*n]=0;wire=new Int32Array(n*n);
+function build(){n=+$('res').value||64;const[a,b]=C();led=new Uint8Array(n*n+1).fill(1);led[n*n]=0;wire=new Int32Array(n*n);
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=(i+.5)/n*2*R-R,y=(j+.5)/n*2*R-R,p=Math.floor((x*x-y*y+a+R)/(2*R)*n),q=Math.floor((2*x*y+b+R)/(2*R)*n);wire[j*n+i]=p>=0&&p<n&&q>=0&&q<n?q*n+p:n*n}
   taps=0;still=false;drawLed()}
 function drawLed(){const cv=$('led');cv.width=cv.height=n;const g=cv.getContext('2d'),im=g.createImageData(n,n);let s=0,w=0;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const v=led[j*n+i],k=((n-1-j)*n+i)*4;s+=v;w+=wire[j*n+i]<n*n;im.data.set(v?[255,90,60,255]:[36,13,10,255],k)}g.putImageData(im,0,0);
@@ -128,8 +138,9 @@ const DEFS={look:"(lambda (x y) (cond ((eq (car (car y)) x) (cdr (car y))) ('t (
 eval:"(lambda (e a) (cond ((atom e) (look e a)) ((atom (car e)) (cond ((eq (car e) 'quote) (car (cdr e))) ((eq (car e) 'cond) (evcon (cdr e) a)) ((eq (car e) 'atom) (atom (eval (car (cdr e)) a))) ((eq (car e) 'car) (car (eval (car (cdr e)) a))) ((eq (car e) 'cdr) (cdr (eval (car (cdr e)) a))) ((eq (car e) 'cons) (cons (eval (car (cdr e)) a) (eval (car (cdr (cdr e))) a))) ((eq (car e) 'eq) (eq (eval (car (cdr e)) a) (eval (car (cdr (cdr e))) a))) ('t (eval (cons (look (car e) a) (cdr e)) a)))) ((eq (car (car e)) 'label) (eval (cons (car (cdr (cdr (car e)))) (cdr e)) (cons (cons (car (cdr (car e))) (car e)) a))) ((eq (car (car e)) 'lambda) (eval (car (cdr (cdr (car e)))) (bind (car (cdr (car e))) (cdr e) a a)))))"};
 const onLisp=p=>[['lambda',Object.keys(DEFS),['eval',['quote',p],['quote','nil']]],...Object.values(DEFS).map(d=>['quote',parse(d)])];
 const LP=[['リストをつなぐ',"((label append (lambda (x y)\n   (cond ((atom x) y)\n         ('t (cons (car x) (append (cdr x) y))))))\n '(a b) '(c d))"],['逆順にする',"((label rev (lambda (x y)\n   (cond ((atom x) y)\n         ('t (rev (cdr x) (cons (car x) y))))))\n '(a b c d) 'nil)"],['自分と対にする',"((lambda (x) (cons x x)) '(a b))"],['自分自身を答える式',"((lambda (x) (cons x (cons (cons 'quote (cons x 'nil)) 'nil)))\n '(lambda (x) (cons x (cons (cons 'quote (cons x 'nil)) 'nil))))"],['止まらない計算',"((label f (lambda (x) (f x))) 'a)"]];
-function runLisp(l){try{const p=parse($('src').value),e=mk(l?onLisp(p):p),r=lisp(e),V=valuer(),z=V(r.v),seen=new Set(),pts=[];for(const h of r.tr)if(!seen.has(h)){seen.add(h);pts.push(V(h))}pts.push(z);
-  $('lout').textContent=`答え　${show(r.v)}\n歩数　${r.steps}${l?'（Lisp の上の Lisp）':''}\n多項式　h(z) = ${poly(r.v)}\n1点での値　h(z₀) = ${cstr(...z)}　（z₀ = ${cstr(...Z0)}）`;phase($('lphase'),r.v);plot($('lorb'),pts,{line:false,last:'答え'})}
+const big=h=>{const m=new Map(),f=h=>{if(atom(h))return 1;let v=m.get(h);if(v===undefined){v=1+f(h.f)+f(h.g);m.set(h,v)}return v};return f(h)};
+let mode=0;function runLisp(l){mode=l;try{names.length=15;const p=parse($('src').value);mk(p);const e=mk(l?onLisp(p):p),r=lisp(e),V=valuer(),z=V(r.v),seen=new Set(),pts=[];for(const h of r.tr)if(!seen.has(h)){seen.add(h);pts.push(V(h))}pts.push(z);
+  $('lout').textContent=`答え　${big(r.v)>2e4?'大きすぎるので表示を省きます（'+big(r.v).toLocaleString()+' 個の部品）':show(r.v)}\n歩数　${r.steps}${l?'（Lisp の上の Lisp）':''}\n多項式　h(z) = ${poly(r.v)}\n1点での値　h(z₀) = ${cstr(...z)}　（z₀ = ${cstr(...Z0)}）`;phase($('lphase'),r.v);plot($('lorb'),pts,{line:false,last:'答え'})}
   catch(x){$('lout').textContent=x instanceof RangeError?'入れ子が深すぎて続けられません。止まらない計算かもしれません。':x.message}}
 $('lpre').innerHTML='<option value="">選ぶ</option>'+LP.map((p,i)=>`<option value="${i}">${p[0]}</option>`).join('');$('src').value=LP[0][1];on('ev0','click',()=>runLisp(0));on('ev1','click',()=>runLisp(1));on('lpre','change',e=>{if(e.target.value!==''){$('src').value=LP[e.target.value][1];e.target.value='';$('src').dispatchEvent(new Event('input',{bubbles:true}));runLisp(0)}});
 
@@ -171,7 +182,16 @@ $('spre').innerHTML='<option value="">選ぶ</option>'+SP.map((p,i)=>`<option va
 
 /* ---- 画面の切り替え ---- */
 const start={plane(){newC();tap();tap();tap()},lisp(){runLisp(1)},lam(){lamStart();lamStep(8)},circuit,guess},done={};
-function route(){let v=location.hash.slice(1);if(!start[v])v='plane';for(const k in start)$('v-'+k).classList.toggle('on',k===v);for(const a of $('nav').children)a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');if(v!=='plane')stop();if(!done[v]||v==='circuit'){done[v]=1;start[v]()}}
+// 共有リンク: #画面?欄=値&…  受け取った値は欄に入れるだけで、HTML としては扱わない
+const share={plane:['cre','cim','res'],lisp:['src'],lam:['term'],circuit:['ge','of','no','cre','cim'],guess:['seq']};let view='plane';
+function route(){const h=location.hash.slice(1),k=h.indexOf('?');let v=k<0?h:h.slice(0,k),got=false;if(!Object.hasOwn(start,v))v='plane';
+  if(k>=0){const q=new URLSearchParams(h.slice(k+1));for(const i of share[v])if(q.has(i)){$(i).value=q.get(i).slice(0,8000);got=true}if(v==='lisp')mode=q.get('on')==='1'?1:0}
+  view=v;for(const x in start)$('v-'+x).classList.toggle('on',x===v);for(const a of $('nav').children)a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');if(v!=='plane')stop();
+  $('shared').textContent='';$('link').hidden=$('linkl').hidden=true;
+  if(got){done[v]=1;if(v==='plane')newC(true);else if(v==='lisp')runLisp(mode);else start[v]()}else if(!done[v]||v==='circuit'){done[v]=1;start[v]()}}
+on('share','click',async()=>{const q=new URLSearchParams();for(const i of share[view])q.set(i,$(i).value);if(view==='lisp')q.set('on',mode);const u=location.href.split('#')[0]+'#'+view+'?'+q;$('link').value=u;$('link').hidden=$('linkl').hidden=false;
+  if(u.length>8000){$('shared').textContent='内容が長いので、リンクが途中で切れるかもしれません。';return}
+  try{await navigator.clipboard.writeText(u);$('shared').textContent='コピーしました。開いた人は、同じ設定から始められます。'}catch{$('link').select();$('shared').textContent='下の欄のリンクをコピーしてください。'}});
 addEventListener('hashchange',route);route();
 }
 </script>

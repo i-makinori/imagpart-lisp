@@ -12,5 +12,5 @@ if %errorlevel%==0 (
 )
 echo Python 3 was not found. Install it from https://www.python.org/downloads/
 echo Opening the browser app only.
-start "" "index.html"
+start "" "public\index.html"
 pause
