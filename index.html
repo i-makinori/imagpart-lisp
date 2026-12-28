@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>複素函数の実験室</title>
+<meta name="claude:search" content="複素函数、マンデルブロ集合、ジュリア集合、Lisp、ラムダ計算を手で動かして試す日本語の実験アプリ。平面をまるごと写すLED盤、Lisp on Lisp、λ項の軌道、アナログ回路の模擬の4つの画面がある。朱色と白の配色。fractal explorer, complex dynamics playground.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1c0f0d);--ink:light-dark(#2a1210,#fbeae6);--mute:light-dark(#77544e,#c9a59e);--red:light-dark(#d93a20,#ff6a4d);--field:light-dark(#d93a20,#a82a15);--line:light-dark(#e9d3ce,#4a2b26);--soft:light-dark(#fdf0ed,#2a1714);--led0:#240d0a;--led1:#ff5a3c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Zen Kaku Gothic New","Yu Gothic",Meiryo,"Noto Sans CJK JP",sans-serif;overflow-x:clip}
+header{background:var(--field);color:#fff;padding:20px max(4vw,16px) 0}h1{margin:0 0 12px;font-size:32px;line-height:1.1}
+nav{display:flex;gap:4px;overflow-x:auto}nav a{flex:none;color:#fff;text-decoration:none;padding:10px 16px;border-radius:8px 8px 0 0;min-height:44px}nav a[aria-current]{background:var(--bg);color:var(--ink);font-weight:700}
+main{max-width:1240px;margin:auto;padding:24px max(4vw,16px) 56px}section{display:none}section.on{display:block}
+h2{font-size:24px;line-height:1.3;margin:0 0 6px}h3{font-size:17px;margin:0 0 8px}p{margin:0 0 14px;max-width:44em}.mute{color:var(--mute);font-size:14px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px;align-items:start}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:12px 0}
+button{font:inherit;min-height:44px;padding:6px 16px;border:1px solid var(--red);border-radius:8px;background:transparent;color:var(--red);cursor:pointer}button.main{background:var(--field);border-color:var(--field);color:#fff;font-weight:700}
+label{display:block;font-size:14px;color:var(--mute)}input,select,textarea{font:16px/1.5 inherit;font-family:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px;width:100%}
+textarea,output,.code{font-family:ui-monospace,Consolas,monospace;font-size:15px}input[type=range]{accent-color:var(--red);padding:0;border:0}.num{width:8.5em}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}canvas{display:block;width:100%;border-radius:8px;background:var(--led0)}#mset{cursor:crosshair;touch-action:none}.led{image-rendering:pixelated}
+output{display:block;background:var(--soft);border-radius:8px;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<header><h1>複素函数の実験室</h1><nav aria-label="実験台" id="nav"><a href="#plane">平面を写す</a><a href="#lisp">Lisp</a><a href="#lam">λ項</a><a href="#circuit">アナログ回路</a></nav></header>
+<main>
+<section id="v-plane"><h2>配線だけで描くジュリア集合</h2>
+<p>各 LED は、z² + c の位置にある LED を見ています。「1回写す」で、見た先の明るさを全部が一斉に写し取ります。</p>
+<div class="two"><div><h3>c を選ぶ（マンデルブロ集合）</h3><canvas id="mset" width="420" height="420" tabindex="0" aria-label="マンデルブロ集合。押すか矢印キーで c を選ぶ"></canvas>
+<div class="row"><div><label for="cre">c の実部</label><input class="num" id="cre" type="number" step="0.01" value="-0.122"></div><div><label for="cim">c の虚部</label><input class="num" id="cim" type="number" step="0.01" value="0.745"></div><div><label for="cpre">よく使う c</label><select id="cpre"><option value="">選ぶ</option><option value="-0.122,0.745">ウサギ</option><option value="-1,0">−1</option><option value="0,0">0（円板）</option><option value="0,1">i</option><option value="-0.5,0.5">−0.5 + 0.5i</option><option value="0.3,0">0.3</option></select></div></div></div>
+<div><h3>LED 盤</h3><canvas class="led" id="led" width="64" height="64"></canvas>
+<div class="row"><button class="main" id="step">1回写す</button><button id="play">続けて写す</button><button id="reset">全部点ける</button><div><label for="res">LED の数</label><select id="res"><option>16</option><option>32</option><option selected>64</option><option>128</option><option>256</option></select></div></div>
+<output id="ledout" aria-live="polite"></output></div></div></section>
+
+<section id="v-lisp"><h2>函数でできた Lisp</h2><p>nil は 0、cons(f, g) は 1 + z( f(z²) + z g(z²) )。どの S式も、整数係数の多項式になります。</p>
+<label for="src">式</label><textarea id="src" rows="5" spellcheck="false"></textarea>
+<div class="row"><button class="main" id="ev0">評価する</button><button id="ev1">Lisp で書いた Lisp で評価する</button><div><label for="lpre">例</label><select id="lpre"></select></div></div>
+<output id="lout" aria-live="polite"></output>
+<div class="two"><div><h3>答えという函数（単位円板、色は偏角）</h3><canvas id="lphase" width="260" height="260"></canvas></div><div><h3>計算の途中で現れた値（1点 z₀ での射影）</h3><canvas id="lorb" width="520" height="520"></canvas></div></div>
+<p class="mute">使える言葉：quote（'）atom eq car cdr cons cond lambda label。実行は普通の対で行い、多項式と値は上の定義式から計算しています。</p></section>
+
+<section id="v-lam"><h2>λ項の軌道</h2><p>1歩ごとに最も左外側を簡約します。止まる、収束する、動かない、振動する、を見分けてください。</p>
+<label for="term">λ項（λ は \ でも書けます）</label><input id="term" class="code" spellcheck="false">
+<div class="row"><button class="main" id="lstep">1歩進める</button><button id="lrun">20歩進める</button><button id="lreset">最初に戻す</button><div><label for="tpre">例</label><select id="tpre"></select></div></div>
+<div class="two"><canvas id="lamorb" width="520" height="520"></canvas><output id="lamout" aria-live="polite" style="margin:0"></output></div></section>
+
+<section id="v-circuit"><h2>部品の誤差でマンデルブロ集合はどう崩れるか</h2><p>乗算器2個の回路の式を、誤差を入れて計算します。1 は 2.5V です。</p>
+<div class="two"><div><canvas class="led" id="cimg" width="200" height="200"></canvas></div><div>
+<label for="ge">乗算器の誤差 <b id="ge-t"></b></label><input id="ge" type="range" min="0" max="10" step="0.5" value="1">
+<label for="of">電圧のずれ <b id="of-t"></b></label><input id="of" type="range" min="0" max="200" step="5" value="10">
+<label for="no">雑音 <b id="no-t"></b></label><input id="no" type="range" min="0" max="100" step="1" value="3">
+<output id="cout" aria-live="polite"></output><h3>「平面を写す」で選んだ c の波形</h3><canvas id="wave" width="560" height="240"></canvas>
+<p class="mute">応答の遅れや発振は含みません。それを見るには、付属の SPICE の回路を使ってください。</p></div></div></section>
+
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),fmt=(x,d=3)=>(+x.toFixed(d)).toString().replace('-','−'),css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const on=(i,e,f)=>$(i).addEventListener(e,f);
+const cstr=(a,b)=>`${fmt(a)} ${b<0?'−':'+'} ${fmt(Math.abs(b))}i`;
+const cols=['#ffb066','#4db8ff'];
+function plot(cv,pts,{line=true,last='終わり',colour=true}={}){ // 複素数の列を平面に描く
+  const g=cv.getContext('2d'),W=cv.width,H=cv.height;g.fillStyle='#160a08';g.fillRect(0,0,W,H);
+  pts=pts.filter(p=>isFinite(p[0])&&isFinite(p[1]));if(!pts.length)return;
+  let xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  const r=Math.max(x1-x0,y1-y0,.2)/2*1.25,cx=(x0+x1)/2,cy=(y0+y1)/2,X=v=>W/2+(v-cx)/r*W/2,Y=v=>H/2-(v-cy)/r*H/2;
+  g.strokeStyle='#5b332c';g.beginPath();g.moveTo(X(0),0);g.lineTo(X(0),H);g.moveTo(0,Y(0));g.lineTo(W,Y(0));g.stroke();
+  if(line){g.strokeStyle='#a8776d';g.beginPath();pts.forEach((p,i)=>i?g.lineTo(X(p[0]),Y(p[1])):g.moveTo(X(p[0]),Y(p[1])));g.stroke()}
+  pts.forEach((p,i)=>{g.fillStyle=`hsl(${10+45*i/pts.length} 100% ${45+35*i/pts.length}%)`;g.beginPath();g.arc(X(p[0]),Y(p[1]),4,0,7);g.fill()});
+  const q=pts[pts.length-1];g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.arc(X(q[0]),Y(q[1]),9,0,7);g.stroke();g.lineWidth=1;
+  g.fillStyle='#fff';g.font='18px sans-serif';const right=X(q[0])>W*.6;g.textAlign=right?'right':'left';g.fillText(last,X(q[0])+(right?-14:14),Math.max(22,Y(q[1])-12));g.textAlign='left';
+  g.fillStyle='#d9b3aa';g.font='15px sans-serif';g.fillText(`中心 ${cstr(cx,cy)}　幅 ${fmt(2*r)}`,10,H-10)}
+function lines(cv,series,names,ymax){const g=cv.getContext('2d'),W=cv.width,H=cv.height,L=54;g.fillStyle='#160a08';g.fillRect(0,0,W,H);
+  const all=series.flat().filter(isFinite);let a=ymax?-ymax:Math.min(...all),b=ymax||Math.max(...all);if(a===b){a-=1;b+=1}const pad=(b-a)*.08;a-=pad;b+=pad;
+  const n=Math.max(...series.map(s=>s.length)),X=i=>L+i/(n-1||1)*(W-L-10),Y=v=>H-24-(Math.max(a,Math.min(b,v))-a)/(b-a)*(H-50);
+  g.font='14px sans-serif';g.fillStyle='#d9b3aa';for(const v of[a+pad,(a+b)/2,b-pad]){g.fillText(Math.abs(v)>=1e5?v.toExponential(1):fmt(v,2),4,Y(v)+5);g.fillRect(L,Y(v),W-L,.4)}
+  series.forEach((s,k)=>{g.strokeStyle=cols[k];g.lineWidth=2;g.setLineDash(k&&names.dash?[6,5]:[]);g.beginPath();s.forEach((v,i)=>isFinite(v)&&(i?g.lineTo(X(i),Y(v)):g.moveTo(X(i),Y(v))));g.stroke();g.setLineDash([]);g.fillStyle=cols[k];g.fillText(names[k],L+8+k*110,17)});g.lineWidth=1}
+
+/* ---- 平面を写す ---- */
+const VX=-2.15,VY=-1.45,VS=2.9;let base;
+function drawM(){const cv=$('mset'),g=cv.getContext('2d'),W=cv.width;
+  if(!base){base=g.createImageData(W,W);for(let j=0;j<W;j++)for(let i=0;i<W;i++){const a=VX+VS*(i+.5)/W,b=-(VY+VS*(j+.5)/W);let x=0,y=0,n=0;while(n<150&&x*x+y*y<=16){const t=x*x-y*y+a;y=2*x*y+b;x=t;n++}
+    const k=(j*W+i)*4,f=n===150?0:Math.pow(n/60,.55);base.data[k]=n===150?255:Math.min(255,45+230*f);base.data[k+1]=n===150?232:Math.min(255,16+150*f*f);base.data[k+2]=n===150?226:Math.min(255,12+90*f*f);base.data[k+3]=255}}
+  g.putImageData(base,0,0);const[a,b]=C(),x=(a-VX)/VS*W,y=(-b-VY)/VS*W;g.strokeStyle='#fff';g.lineWidth=5;g.beginPath();g.arc(x,y,8,0,7);g.stroke();g.strokeStyle='#d93a20';g.lineWidth=2.5;g.beginPath();g.arc(x,y,8,0,7);g.stroke()}
+const C=()=>[+$('cre').value||0,+$('cim').value||0];let led,wire,n,taps=0,timer=0,still=false;const R=1.7;
+function build(){n=+$('res').value;const[a,b]=C();led=new Uint8Array(n*n+1).fill(1);led[n*n]=0;wire=new Int32Array(n*n);
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=(i+.5)/n*2*R-R,y=(j+.5)/n*2*R-R,p=Math.floor((x*x-y*y+a+R)/(2*R)*n),q=Math.floor((2*x*y+b+R)/(2*R)*n);wire[j*n+i]=p>=0&&p<n&&q>=0&&q<n?q*n+p:n*n}
+  taps=0;still=false;drawLed()}
+function drawLed(){const cv=$('led');cv.width=cv.height=n;const g=cv.getContext('2d'),im=g.createImageData(n,n);let s=0,w=0;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const v=led[j*n+i],k=((n-1-j)*n+i)*4;s+=v;w+=wire[j*n+i]<n*n;im.data.set(v?[255,90,60,255]:[36,13,10,255],k)}g.putImageData(im,0,0);
+  $('ledout').textContent=`c = ${cstr(...C())}\n${taps} 回写した　点灯 ${s} / ${n*n}　配線 ${w} 本\n${still?(s?'もう変わりません。残った形がジュリア集合（内側も含む）の近似です。':'全部消えました。この細かさでは何も残りません。'):'まだ変わります。'}`}
+function tap(){const t=new Uint8Array(n*n+1);let d=0;for(let k=0;k<n*n;k++){t[k]=led[wire[k]];d|=t[k]^led[k]}still=!d;if(d){taps++;led=t}drawLed();if(still)stop()}
+function stop(){clearInterval(timer);timer=0;$('play').textContent='続けて写す'}
+function newC(run){stop();drawM();build();if(run){for(let k=0;k<400&&!still;k++){const t=new Uint8Array(n*n+1);let d=0;for(let q=0;q<n*n;q++){t[q]=led[wire[q]];d|=t[q]^led[q]}still=!d;if(d){taps++;led=t}}drawLed()}}
+function setC(a,b,run){$('cre').value=+a.toFixed(3);$('cim').value=+b.toFixed(3);newC(run)}
+const pick=e=>{const r=$('mset').getBoundingClientRect();setC(VX+VS*(e.clientX-r.left)/r.width,-(VY+VS*(e.clientY-r.top)/r.height),true)};
+on('mset','pointerdown',e=>{$('mset').setPointerCapture(e.pointerId);pick(e)});on('mset','pointermove',e=>e.buttons&&pick(e));
+on('mset','keydown',e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];if(d){e.preventDefault();const[a,b]=C();setC(a+d[0]*.01,b+d[1]*.01,true)}});
+on('step','click',()=>{stop();tap()});on('play','click',()=>{if(timer)return stop();if(still)build();$('play').textContent='止める';timer=setInterval(tap,350)});on('reset','click',()=>{stop();build()});
+for(const i of['cre','cim'])on(i,'change',()=>newC());on('res','change',()=>{stop();build()});on('cpre','change',e=>{if(e.target.value){setC(...e.target.value.split(',').map(Number));e.target.value=''}});
+
+/* ---- 函数としての木: 数はアトム n·z、{f,g,t} は t + z f(z²) + z² g(z²) ---- */
+const Z0=[.72*Math.cos(1.1),.72*Math.sin(1.1)];
+function valuer(){const memo=[];const F=(h,x,y,l)=>{if(typeof h==='number')return[h*x,h*y];if(x*x+y*y<1e-34)return[h.t,0];const m=memo[l]||(memo[l]=new Map());let r=m.get(h);if(r)return r;const X=x*x-y*y,Y=2*x*y,p=F(h.f,X,Y,l+1),q=h.g===undefined?[0,0]:F(h.g,X,Y,l+1),u=p[0]+x*q[0]-y*q[1],w=p[1]+x*q[1]+y*q[0];r=[h.t+x*u-y*w,x*w+y*u];m.set(h,r);return r};return h=>F(h,Z0[0],Z0[1],0)}
+function coefs(h,N){const c=new Float64Array(N+1),go=(h,b,s)=>{if(b>N)return;if(typeof h==='number'){if(b+s<=N)c[b+s]+=h;return}c[b]+=h.t;go(h.f,b+s,2*s);if(h.g!==undefined)go(h.g,b+2*s,2*s)};go(h,0,1);return c}
+function poly(h,max=14){const o=[];let more=false;const go=(h,b,s)=>{if(o.length>400){more=true;return}if(typeof h==='number'){if(h)o.push([b+s,h]);return}o.push([b,h.t]);go(h.f,b+s,2n*s);if(h.g!==undefined)go(h.g,b+2n*s,2n*s)};go(h,0n,1n);o.sort((a,b)=>a[0]<b[0]?-1:1);
+  const sup=e=>e.toString().replace(/\d/g,d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d]);return(o.slice(0,max).map(([e,c])=>e===0n?c:(c===1?'':c)+'z'+(e===1n?'':sup(e))).join(' + ')||'0')+(o.length>max||more?' + …':'')}
+function phase(cv,h){const N=255,c=coefs(h,N),W=cv.width,g=cv.getContext('2d'),im=g.createImageData(W,W);let top=N;while(top&&!c[top])top--;
+  for(let j=0;j<W;j++)for(let i=0;i<W;i++){const x=(i+.5)/W*2-1,y=1-(j+.5)/W*2,k=(j*W+i)*4;if(x*x+y*y>.99)continue;let u=0,v=0;for(let e=top;e>=0;e--){const t=u*x-v*y+c[e];v=u*y+v*x;u=t}
+    const H=((Math.atan2(v,u)/(2*Math.PI))%1+1)%1*6,l=.55+.45*(((Math.log2(Math.hypot(u,v)+1e-12)%1)+1)%1),f=q=>{const t=(q+H)%6;return 255*l*(1-.75*Math.max(0,Math.min(1,Math.min(t,4-t))))};im.data.set([f(5),f(3),f(1),255],k)}g.putImageData(im,0,0)}
+
+/* ---- Lisp ---- */
+const names='nil t quote atom eq car cdr cons cond lambda label d c b a'.split(' '),num=s=>{let i=names.indexOf(s);if(i<0){names.push(s);i=names.length-1}return i},K=Object.fromEntries(names.slice(1,11).map(s=>[s,num(s)]));
+const cons=(f,g)=>({t:1,f,g}),atom=h=>typeof h==='number';const car=h=>{if(atom(h))throw Error(`car をアトム ${names[h]} に使いました`);return h.f},cdr=h=>{if(atom(h))throw Error(`cdr をアトム ${names[h]} に使いました`);return h.g};
+function parse(s){const k=s.match(/[()']|[^\s()']+/g)||[];let i=0;const rd=()=>{if(i>=k.length)throw Error('括弧が閉じていません');const x=k[i++];if(x==="'")return['quote',rd()];if(x===')')throw Error('閉じ括弧が多すぎます');if(x!=='(')return x;const l=[];while(k[i]!==')'){l.push(rd());if(i>=k.length)throw Error('括弧が閉じていません')}i++;return l};const r=rd();if(i<k.length)throw Error('式が2つ以上あります。1つだけ書いてください');return r}
+const mk=x=>typeof x==='string'?num(x):x.reduceRight((r,y)=>cons(mk(y),r),0);
+function show(h){if(atom(h))return names[h];const s=[];while(!atom(h)){s.push(show(h.f));h=h.g}return'('+s.join(' ')+(h?' . '+names[h]:'')+')'}
+function lisp(e0,lim=3e6){let steps=0;const tr=[],T=b=>b?K.t:0,look=(x,a)=>{for(;!atom(a);a=a.g)if(a.f.f===x)return a.f.g;throw Error(`${names[x]} の値が決まっていません`)};
+  const ev=(e,a)=>{const r=go(e,a);if(tr.length<4000)tr.push(r);return r},go=(e,a)=>{for(;;){if(++steps>lim)throw Error('300万歩で止めました。止まらない計算かもしれません');if(atom(e))return look(e,a);const f=e.f;let r=e.g;
+    if(atom(f)){if(f===K.quote)return car(r);if(f===K.cond){let c;for(;;){if(atom(r))throw Error('cond のどの条件も成り立ちません');c=r.f;if(ev(car(c),a)!==0)break;r=r.g}e=car(cdr(c));continue}
+      if(f===K.atom)return T(atom(ev(car(r),a)));if(f===K.car)return car(ev(car(r),a));if(f===K.cdr)return cdr(ev(car(r),a));if(f===K.cons){const p=ev(car(r),a);return cons(p,ev(car(cdr(r)),a))}
+      if(f===K.eq){const p=ev(car(r),a),q=ev(car(cdr(r)),a);return T(atom(p)&&p===q)}e=cons(look(f,a),r);continue}
+    if(f.f===K.label){a=cons(cons(car(cdr(f)),f),a);e=cons(car(cdr(cdr(f))),r);continue}
+    if(f.f===K.lambda){let ps=car(cdr(f)),w=a;for(;!atom(ps);ps=ps.g,r=cdr(r))w=cons(cons(ps.f,ev(car(r),a)),w);a=w;e=car(cdr(cdr(f)));continue}throw Error('函数として使えない式です：'+show(f).slice(0,80))}};
+  return{v:ev(e0,0),steps,tr}}
+const DEFS={look:"(lambda (x y) (cond ((eq (car (car y)) x) (cdr (car y))) ('t (look x (cdr y)))))",evcon:"(lambda (c a) (cond ((eq (eval (car (car c)) a) 'nil) (evcon (cdr c) a)) ('t (eval (car (cdr (car c))) a))))",bind:"(lambda (p r a b) (cond ((atom p) b) ('t (bind (cdr p) (cdr r) a (cons (cons (car p) (eval (car r) a)) b)))))",
+eval:"(lambda (e a) (cond ((atom e) (look e a)) ((atom (car e)) (cond ((eq (car e) 'quote) (car (cdr e))) ((eq (car e) 'cond) (evcon (cdr e) a)) ((eq (car e) 'atom) (atom (eval (car (cdr e)) a))) ((eq (car e) 'car) (car (eval (car (cdr e)) a))) ((eq (car e) 'cdr) (cdr (eval (car (cdr e)) a))) ((eq (car e) 'cons) (cons (eval (car (cdr e)) a) (eval (car (cdr (cdr e))) a))) ((eq (car e) 'eq) (eq (eval (car (cdr e)) a) (eval (car (cdr (cdr e))) a))) ('t (eval (cons (look (car e) a) (cdr e)) a)))) ((eq (car (car e)) 'label) (eval (cons (car (cdr (cdr (car e)))) (cdr e)) (cons (cons (car (cdr (car e))) (car e)) a))) ((eq (car (car e)) 'lambda) (eval (car (cdr (cdr (car e)))) (bind (car (cdr (car e))) (cdr e) a a)))))"};
+const onLisp=p=>[['lambda',Object.keys(DEFS),['eval',['quote',p],['quote','nil']]],...Object.values(DEFS).map(d=>['quote',parse(d)])];
+const LP=[['リストをつなぐ',"((label append (lambda (x y)\n   (cond ((atom x) y)\n         ('t (cons (car x) (append (cdr x) y))))))\n '(a b) '(c d))"],['逆順にする',"((label rev (lambda (x y)\n   (cond ((atom x) y)\n         ('t (rev (cdr x) (cons (car x) y))))))\n '(a b c d) 'nil)"],['自分と対にする',"((lambda (x) (cons x x)) '(a b))"],['自分自身を答える式',"((lambda (x) (cons x (cons (cons 'quote (cons x 'nil)) 'nil)))\n '(lambda (x) (cons x (cons (cons 'quote (cons x 'nil)) 'nil))))"],['止まらない計算',"((label f (lambda (x) (f x))) 'a)"]];
+function runLisp(l){try{const p=parse($('src').value),e=mk(l?onLisp(p):p),r=lisp(e),V=valuer(),z=V(r.v),seen=new Set(),pts=[];for(const h of r.tr)if(!seen.has(h)){seen.add(h);pts.push(V(h))}pts.push(z);
+  $('lout').textContent=`答え　${show(r.v)}\n歩数　${r.steps}${l?'（Lisp の上の Lisp）':''}\n多項式　h(z) = ${poly(r.v)}\n1点での値　h(z₀) = ${cstr(...z)}　（z₀ = ${cstr(...Z0)}）`;phase($('lphase'),r.v);plot($('lorb'),pts,{line:false,last:'答え'})}
+  catch(x){$('lout').textContent=x instanceof RangeError?'入れ子が深すぎて続けられません。止まらない計算かもしれません。':x.message}}
+$('lpre').innerHTML='<option value="">選ぶ</option>'+LP.map((p,i)=>`<option value="${i}">${p[0]}</option>`).join('');$('src').value=LP[0][1];on('ev0','click',()=>runLisp(0));on('ev1','click',()=>runLisp(1));on('lpre','change',e=>{if(e.target.value!==''){$('src').value=LP[e.target.value][1];e.target.value='';$('src').dispatchEvent(new Event('input',{bubbles:true}));runLisp(0)}});
+
+/* ---- λ項: 数 n+1 は変数、{t:1,f,g} は適用、{t:2,f} は抽象 ---- */
+const TP=[['2 + 2','(λm.λn.λf.λx.m f (n f x)) (λf.λx.f (f x)) (λf.λx.f (f x))'],['Y f','(λg.(λx.g (x x)) (λx.g (x x))) f'],['Ω','(λx.x x) (λx.x x)'],['M a M','(λx.λy.y x y) a (λx.λy.y x y)'],['K a Ω','(λx.λy.x) a ((λx.x x) (λx.x x))']];
+let free=[];function lparse(s){const k=s.replace(/\\/g,'λ').match(/[λ.()]|[^\sλ.()]+/g)||[];let i=0;free=[];const E=env=>{let r=null;while(i<k.length&&k[i]!==')'){let a;if(k[i]==='λ'){i++;const v=[];while(i<k.length&&k[i]!=='.')v.push(k[i++]);if(!v.length||k[i++]!=='.')throw Error('λ の後は「変数.」の形で書いてください');const b=E([...v.slice().reverse(),...env]);a=v.reduce(q=>({t:2,f:q}),b)}else if(k[i]==='('){i++;a=E(env);if(k[i++]!==')')throw Error('括弧が閉じていません')}else if(k[i]==='.')throw Error('余分な「.」があります');else{const x=k[i++];let j=env.indexOf(x);if(j<0){if(!free.includes(x))free.push(x);j=env.length+free.indexOf(x)}a=j+1}r=r===null?a:{t:1,f:r,g:a}}if(r===null)throw Error('項が空です');return r};const r=E([]);if(i<k.length)throw Error('閉じ括弧が多すぎます');return r}
+const isN=h=>typeof h==='number',shift=(h,d,c=0)=>isN(h)?(h-1>=c?h+d:h):h.t===1?{t:1,f:shift(h.f,d,c),g:shift(h.g,d,c)}:{t:2,f:shift(h.f,d,c+1)},subst=(h,s,j=0)=>isN(h)?(h-1===j?shift(s,j):h-1>j?h-1:h):h.t===1?{t:1,f:subst(h.f,s,j),g:subst(h.g,s,j)}:{t:2,f:subst(h.f,s,j+1)};
+function beta(h){if(isN(h))return null;if(h.t===2){const b=beta(h.f);return b===null?null:{t:2,f:b}}if(!isN(h.f)&&h.f.t===2)return subst(h.f.f,h.g);const f=beta(h.f);if(f!==null)return{t:1,f,g:h.g};const g=beta(h.g);return g===null?null:{t:1,f:h.f,g}}
+const key=h=>isN(h)?h+'':h.t===1?`(${key(h.f)} ${key(h.g)})`:'L'+key(h.f),size=h=>isN(h)?1:1+size(h.f)+(h.t===1?size(h.g):0);
+const VN=[...'xyzuvwpqrs'];const lname=d=>{const p=VN.filter(x=>!free.includes(x));return p[d%p.length]+(d>=p.length?Math.floor(d/p.length):'')},lshow=(h,d=0,w=0)=>isN(h)?(h-1<d?lname(d-h):free[h-1-d]??'?'):h.t===2?(w?`(λ${lname(d)}.${lshow(h.f,d+1)})`:`λ${lname(d)}.${lshow(h.f,d+1)}`):(s=>w===2?`(${s})`:s)(lshow(h.f,d,1)+' '+lshow(h.g,d,2));
+let lt,lhist,lkeys,lend;function lamStart(){try{lt=lparse($('term').value);lhist=[valuer()(lt)];lkeys=[key(lt)];lend='';lamDraw()}catch(x){lt=null;$('lamout').textContent=x.message}}
+function lamStep(k){if(lt===null)lamStart();if(lt===null)return;try{while(k--&&!lend){const b=beta(lt);if(b===null){lend='これ以上簡約できません。計算が終わりました。';break}if(size(b)>20000){lend='項が大きくなりすぎたので止めました。';break}const q=key(b),i=lkeys.lastIndexOf(q);lt=b;lhist.push(valuer()(lt));if(i>=0){const p=lkeys.length-i;lend=p===1?'1歩進んでも同じ項です。止まっていないのに、動きません。':`${p} 歩ごとに同じ項に戻ります。振動しています。`}lkeys.push(q)}}catch(x){lend='入れ子が深すぎて続けられません。'}lamDraw()}
+function lamDraw(){plot($('lamorb'),lhist,{last:'いま'});const s=lshow(lt),m=lhist.length,[a,b]=[lhist[m-1],lhist[m-2]],d=b?Math.hypot(a[0]-b[0],a[1]-b[1]):null;$('lamout').textContent=`時刻　${m-1} δt\n項　${s.length>420?s.slice(0,420)+' …':s}\n函数　h(z) = ${poly(lt,10)}\nh(z₀) = ${cstr(...a)}${d===null?'':`\n前の1歩での動き　${d<1e-15?'0':d.toExponential(1)}`}\n${lend||(d!==null&&d<1e-9?'項は変わり続けていますが、値はほぼ動きません。収束しているようです。':'')}`}
+$('tpre').innerHTML='<option value="">選ぶ</option>'+TP.map((p,i)=>`<option value="${i}">${p[0]}</option>`).join('');$('term').value=TP[1][1];on('lstep','click',()=>lamStep(1));on('lrun','click',()=>lamStep(20));on('lreset','click',lamStart);on('term','change',lamStart);on('tpre','change',e=>{if(e.target.value!==''){$('term').value=TP[e.target.value][1];e.target.value='';lamStart();lamStep(12)}});
+
+/* ---- 回路 ---- */
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function circuit(){const ge=$('ge').value/100,of=$('of').value/1000,no=$('no').value/1000;$('ge-t').textContent=fmt(ge*100,1)+'%';$('of-t').textContent=$('of').value+' mV';$('no-t').textContent=$('no').value+' mV';
+  const r=rng(7),g=[1,-.6,.8].map(k=>1+ge*k),o=[.7,-1,1,-.8].map(k=>of*k),U=2.5,cl=v=>v>11?11:v<-11?-11:v,nz=()=>no?no*Math.sqrt(-2*Math.log(r()+1e-12))*Math.cos(6.2832*r()):0,N=32;
+  const run=(a,b,id,rec)=>{let x=0,y=0;for(let i=0;i<N;i++){const G=id?[1,1,1]:g,O=id?[0,0,0,0]:o,m=cl(-G[2]*y+O[0]),p=cl(.4*G[0]*(x-y+O[1])*(x-m)+a+O[2]),q=cl(.4*G[1]*x*(y-m+O[1])+b+O[3]);x=p+(id?0:nz());y=q+(id?0:nz());rec&&rec.push([x,y]);if(!rec&&(Math.abs(x)>2*U||Math.abs(y)>2*U))return i+1}return N+1};
+  const W=200,cx=$('cimg').getContext('2d'),im=cx.createImageData(W,W);let bad=0;for(let j=0;j<W;j++)for(let i=0;i<W;i++){const a=U*(-2.1+2.8*(i+.5)/W),b=U*(1.4-2.8*(j+.5)/W),t=run(a,b),s=run(a,b,1);bad+=(t>N)!==(s>N);const f=t>N?1:.5*Math.sqrt(t/N);im.data.set([36+219*f,13+(t>N?219:80*f),10+(t>N?216:50*f),255],(j*W+i)*4)}cx.putImageData(im,0,0);
+  const[a,b]=C(),rec=[[0,0]];run(a*U,b*U,0,rec);lines($('wave'),[rec.map(p=>p[0]),rec.map(p=>p[1])],['x [V]','y [V]'],11);$('cout').textContent=`内外の判定が理想と違う点　${(100*bad/W/W).toFixed(2)}%（${W}×${W} 点、最大 ${N} 回）\n波形の c = ${cstr(a,b)}`}
+let ct;for(const i of['ge','of','no'])on(i,'input',()=>{clearTimeout(ct);ct=setTimeout(circuit,60)});
+
+/* ---- 画面の切り替え ---- */
+const start={plane(){newC();tap();tap();tap()},lisp(){runLisp(1)},lam(){lamStart();lamStep(8)},circuit},done={};
+function route(){let v=location.hash.slice(1);if(!start[v])v='plane';for(const k in start)$('v-'+k).classList.toggle('on',k===v);for(const a of $('nav').children)a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');if(v!=='plane')stop();if(!done[v]||v==='circuit'){done[v]=1;start[v]()}}
+addEventListener('hashchange',route);route();
+}
+</script>
+</body></html>
