@@ -1,0 +1,51 @@
+name = "imagpart-lisp"
+version = "0.1.0"
+defaultTargets = ["ImagpartLisp", "Theorems", "complex_lisp", "check_lisp", "lisp_dynamics",
+  "lisp_mandelbrot", "lisp_fractal", "plane_map", "wired", "learn_wires"]
+
+[[lean_lib]]
+name = "ImagpartLisp"
+
+[[lean_lib]]
+name = "Theorems"
+roots = ["ImagpartLisp.Theorems"]
+
+[[lean_exe]]
+name = "complex_lisp"
+root = "Exe.ComplexLisp"
+moreLeancArgs = ["-O3"]
+
+[[lean_exe]]
+name = "check_lisp"
+root = "Exe.CheckLisp"
+moreLeancArgs = ["-O3"]
+
+[[lean_exe]]
+name = "lisp_dynamics"
+root = "Exe.LispDynamics"
+moreLeancArgs = ["-O3"]
+
+[[lean_exe]]
+name = "lisp_mandelbrot"
+root = "Exe.LispMandelbrot"
+moreLeancArgs = ["-O3"]
+
+[[lean_exe]]
+name = "lisp_fractal"
+root = "Exe.LispFractal"
+moreLeancArgs = ["-O3"]
+
+[[lean_exe]]
+name = "plane_map"
+root = "Exe.PlaneMap"
+moreLeancArgs = ["-O3"]
+
+[[lean_exe]]
+name = "wired"
+root = "Exe.Wired"
+moreLeancArgs = ["-O3"]
+
+[[lean_exe]]
+name = "learn_wires"
+root = "Exe.LearnWires"
+moreLeancArgs = ["-O3"]
