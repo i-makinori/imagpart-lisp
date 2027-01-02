@@ -66,6 +66,17 @@ def render (w h : Nat) (f : Nat → Nat → RGB) : Image :=
 def linspace (lo hi : Float) (n i : Nat) : Float :=
   lo + (hi - lo) * i.toFloat / (n - 1).toFloat
 
+/-- 単位円板の上で、値の偏角を色相、絶対値を濃淡で描く。 -/
+def phase (h : Poly) (n : Nat) : Image :=
+  let h : Poly := h.takeWhile (·.1 < 3000)
+  render n n fun i j =>
+    let z : Cx := ⟨linspace (-1) 1 n i, linspace (-1) 1 n j⟩
+    if z.abs < 0.995 then
+      let w := h.at z
+      let l := (w.abs + 1e-12).log2
+      hsv (w.arg / (2 * pi)) 0.75 (0.55 + 0.45 * (l - l.floor))
+    else (11, 13, 18)
+
 /-! ## SVG -/
 
 structure Range where

@@ -1,7 +1,7 @@
 name = "imagpart-lisp"
 version = "0.1.0"
 defaultTargets = ["ImagpartLisp", "Theorems", "complex_lisp", "check_lisp", "lisp_dynamics",
-  "lisp_mandelbrot", "lisp_fractal", "plane_map", "wired", "learn_wires"]
+  "lisp_mandelbrot", "lisp_fractal", "plane_map", "wired", "learn_wires", "lab_server"]
 
 [[lean_lib]]
 name = "ImagpartLisp"
@@ -48,4 +48,9 @@ moreLeancArgs = ["-O3"]
 [[lean_exe]]
 name = "learn_wires"
 root = "Exe.LearnWires"
+moreLeancArgs = ["-O3"]
+
+[[lean_exe]]
+name = "lab_server"
+root = "Exe.LabServer"
 moreLeancArgs = ["-O3"]
