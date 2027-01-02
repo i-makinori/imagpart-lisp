@@ -4,7 +4,7 @@ import ImagpartLisp.Web
 # 実験室の Lean 版サーバー
 
 `public/index.html` をそのまま配り、「Lisp」と「λ項」の計算だけを Lean に差し替える。
-差し替えは `web/lean.js` が行う。ほかの3画面は、元の JavaScript のまま動く。
+差し替えは、Python 版と共通の `web/lab.js` が行う。ほかの3画面は、元の JavaScript のまま動く。
 
 * 手元のパソコンからしか接続できない（127.0.0.1 だけで待つ）。
 * 計算は要求ごとに別のプロセスで行い、時間が来たら止める。止まらない式でもサーバーは落ちない。
@@ -55,7 +55,7 @@ def compute (kind src : String) : IO String := do
     discard child.wait
     return Web.jerr s!"{limitMs / 1000} 秒で止めました。止まらない計算かもしれません。"
 
-def script : String := include_str "../web/lean.js"
+def script : String := include_str "../../web/lab.js"
 
 /-- 元のページに、Lean につなぐ処理を足す。 -/
 def page (html : String) : Except String String := do
@@ -63,7 +63,7 @@ def page (html : String) : Except String String := do
     if (s.splitOn old).length == 2 then .ok (s.replace old new)
     else .error s!"public/index.html に「{old}」がちょうど1つ必要です"
   let html ← edit html "connect-src 'none'" "connect-src 'self'"
-  edit html "</body>" "<script src=\"lean.js\"></script>\n</body>"
+  edit html "</body>" "<script src=\"lab.js\" data-engine=\"Lean\"></script>\n</body>"
 
 structure Lab where
   html : String
@@ -82,7 +82,7 @@ instance : Handler Lab where
       Response.withStatus .forbidden |>.text "この名前では接続できません"
     else match req.line.method, path with
       | .get, "/" | .get, "/index.html" => plain |>.html lab.html
-      | .get, "/lean.js" =>
+      | .get, "/lab.js" =>
         plain |>.header! "Content-Type" "text/javascript; charset=utf-8" |>.bytes script.toUTF8
       | .get, "/icon.png" => plain |>.header! "Content-Type" "image/png" |>.bytes lab.icon
       | .post, "/api/lisp0" | .post, "/api/lisp1" | .post, "/api/lambda" =>

@@ -1,6 +1,8 @@
-// 「Lisp」と「λ項」の2画面の計算を、手元の Lean サーバーに差し替える。
-// 元のページの処理が済んだ直後に動き、表示を Lean の結果で上書きする。
+// 「Lisp」と「λ項」の2画面の計算を、手元のサーバー（Lean 版か Python 版）に差し替える。
+// 元のページの処理が済んだ直後に動き、表示をサーバーの結果で上書きする。
+// 使う側: lean/Exe/LabServer.lean と python/lab_server.py
 {
+const engine = document.currentScript.dataset.engine;
 const $ = i => document.getElementById(i);
 const fmt = (x, d = 3) => x === null ? '？' : (+x.toFixed(d)).toString().replace('-', '−');
 const cstr = ([a, b]) => `${fmt(a)} ${b < 0 ? '−' : '+'} ${fmt(Math.abs(b))}i`;
@@ -24,12 +26,12 @@ function plot(cv, pts, line, last) {
 const latest = {};
 async function ask(path, body, out, canvases) {
   const id = latest[path] = (latest[path] || 0) + 1;
-  out.textContent = 'Lean で計算しています…'; canvases.forEach(clear);
+  out.textContent = engine + ' で計算しています…'; canvases.forEach(clear);
   let r;
   try {
     const res = await fetch('api/' + path, { method: 'POST', headers: { 'X-Imagpart-Lisp': '1', 'Content-Type': 'text/plain; charset=utf-8' }, body });
     r = res.ok ? await res.json() : { error: `サーバーが受け付けませんでした（${res.status}）。入力が長すぎるかもしれません。` };
-  } catch { r = { error: 'Lean のサーバーにつながりません。lake exe lab_server が動いているか確かめてください。' } }
+  } catch { r = { error: engine + ' のサーバーにつながりません。動いているか確かめてください。' } }
   if (latest[path] !== id) return null;
   if (r.error) { out.textContent = r.error; return null }
   return r;
@@ -67,9 +69,9 @@ function route() {
 }
 addEventListener('hashchange', route); route();
 
-// 説明を、Lean 版の実際の動きに合わせる
-document.title += '（Lean 版）'; document.querySelector('h1').textContent += '（Lean 版）';
-$('v-lisp').querySelector(':scope > .mute').textContent = '使える言葉：quote（\'）atom eq car cdr cons cond lambda label。この画面の計算は、多項式の上で Lean が実行しています。多項式の上ではアトムの car / cdr もエラーにならず、S式でない多項式が答えになることがあります。';
-const note = document.createElement('p'); note.className = 'mute'; note.textContent = 'この画面の簡約は、多項式の上で Lean が実行しています。'; $('v-lam').append(note);
-const f = document.querySelector('footer p.mute'); f.textContent = f.textContent.replace('計算はこのブラウザの中だけで行い、入力をどこかへ送ることはありません。', '「Lisp」と「λ項」の入力は、手元のパソコンで動いている Lean のサーバーにだけ送ります。ほかの画面の計算は、このブラウザの中だけで行います。');
+// 説明を、サーバー版の実際の動きに合わせる
+document.title += `（${engine} 版）`; document.querySelector('h1').textContent += `（${engine} 版）`;
+$('v-lisp').querySelector(':scope > .mute').textContent = `使える言葉：quote（'）atom eq car cdr cons cond lambda label。この画面の計算は、多項式の上で ${engine} が実行しています。多項式の上ではアトムの car / cdr もエラーにならず、S式でない多項式が答えになることがあります。`;
+const note = document.createElement('p'); note.className = 'mute'; note.textContent = `この画面の簡約は、多項式の上で ${engine} が実行しています。`; $('v-lam').append(note);
+const f = document.querySelector('footer p.mute'); f.textContent = f.textContent.replace('計算はこのブラウザの中だけで行い、入力をどこかへ送ることはありません。', `「Lisp」と「λ項」の入力は、手元のパソコンで動いている ${engine} のサーバーにだけ送ります。ほかの画面の計算は、このブラウザの中だけで行います。`);
 }

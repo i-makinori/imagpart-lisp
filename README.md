@@ -26,6 +26,15 @@ S式の実体が複素函数（整数係数の多項式）である、小さな 
 | アナログ回路 | 部品の誤差で、マンデルブロ集合の絵がどう崩れるかを見る |
 | 式を当てる | 数列から漸化式の候補を探す |
 
+公開ページの計算は、すべて JavaScript が行います。手元のサーバーを使うと、「Lisp」と「λ項」を、Python か Lean が多項式の上で計算する版も動かせます。画面はどちらも同じです。
+
+```bash
+python python/lab_server.py      # Python 版（numpy が必要）  http://127.0.0.1:8000/#lisp
+cd lean && lake exe lab_server   # Lean 版（elan が必要）     http://127.0.0.1:8080/#lisp
+```
+
+Lean 版の詳しい説明は [lean/README.md](lean/README.md) にあります。
+
 ## 読む
 
 - [複素函数でつくる Lisp](docs/complex-lisp.md)：代数的な設計、証明の下書き、ソースコードの解説
@@ -52,6 +61,7 @@ S式の実体が複素函数（整数係数の多項式）である、小さな 
 | `python/lisp_dynamics.py` | Lisp とλ項の計算を、力学系の軌道として描く（約1分） |
 | `python/lisp_fractal.py` | S式の多項式の零点（約1分） |
 | `python/plane_map.py`、`wired.py`、`learn_wires.py` | 平面をまるごと写す、配線だけの回路、配線の学習 |
+| `python/lab_server.py` | 実験室の Lisp とλ項を Python で計算するサーバー |
 | `circuit/spice_mandel.py` | マンデルブロ集合を描くアナログ回路（要 ngspice。`test` か `image 32` を付ける） |
 | `circuit/mandel_1pixel.cir` | 3点分のネットリスト（`ngspice -b mandel_1pixel.cir`） |
 | `circuit/guess_eq.py` | 回路の電圧の列から、元の式を提案する（要 ngspice） |

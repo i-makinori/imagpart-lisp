@@ -90,7 +90,7 @@ GitHub Pages の公開ページでは、Lean 版は動きません。
 | `Machine.lean`, `Lambda.lean`, `Ode.lean` | 1歩ずつの機械、λ項、微分方程式 |
 | `Complex.lean`, `Roots.lean`, `Wiring.lean` | 数値計算（倍精度） |
 | `Png.lean`, `Plot.lean` | 図の書き出し |
-| `Web.lean` | web 画面に返す答え（サーバーは `Exe/LabServer.lean`、画面側は `web/lean.js`） |
+| `Web.lean` | web 画面に返す答え（サーバーは `Exe/LabServer.lean`、画面側は Python 版と共通の [`web/lab.js`](../web/lab.js)） |
 
 ## Python 版との違い
 
