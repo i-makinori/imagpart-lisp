@@ -1,6 +1,6 @@
 # imagpart-lisp の Lean 4 版
 
-[`python/`](../python) の8本のプログラムを Lean 4 に移したものです。
+[`python/`](../python) の8本のプログラムを Lean 4 に移したものです。ブラウザの「複素函数の実験室」を Lean で動かすサーバーも入っています。
 Lean は、プログラムと証明を同じ言語で書けます。そこで、Python 版が乱数で確かめていた代数的な性質は、すべての場合についての**定理**にしました。
 
 外部ライブラリは使いません（Mathlib も不要）。図は、Lean だけで SVG に書き出します。
@@ -27,6 +27,24 @@ lake exe complex_lisp      # 例：図は今いるディレクトリに complex_
 | `plane_map.py` | `lake exe plane_map` | `plane_map.svg` |
 | `wired.py` | `lake exe wired` | `wired_julia.svg` |
 | `learn_wires.py` | `lake exe learn_wires` | 文字だけ |
+
+## web 画面で使う
+
+```bash
+cd lean
+lake exe lab_server        # ポートを変えるなら lake exe lab_server 8081
+```
+
+ブラウザで <http://127.0.0.1:8080/#lisp> を開くと、「複素函数の実験室」が動きます。止めるには Ctrl+C を押します。
+
+- **「Lisp」と「λ項」**は Lean が計算します。公開ページの JavaScript 版と違い、評価も簡約も**多項式の上で**行います。使うのは、下の定理で扱った `ev` と `Lam.beta` そのものです。
+- **ほかの3画面**は、`public/index.html` の JavaScript のまま動きます。
+- 多項式の上では、アトムの car / cdr もエラーになりません。そのため、S式でない多項式が答えになることがあります。
+- 計算は1回ごとに別のプロセスで行い、10 秒で打ち切ります。
+- 接続できるのは、サーバーを動かしているパソコンからだけです。
+- 文字列の読み込み、通信、画面の表示は、証明の対象ではありません。
+
+GitHub Pages の公開ページでは、Lean 版は動きません。
 
 ## 証明したこと
 
@@ -72,6 +90,7 @@ lake exe complex_lisp      # 例：図は今いるディレクトリに complex_
 | `Machine.lean`, `Lambda.lean`, `Ode.lean` | 1歩ずつの機械、λ項、微分方程式 |
 | `Complex.lean`, `Roots.lean`, `Wiring.lean` | 数値計算（倍精度） |
 | `Png.lean`, `Plot.lean` | 図の書き出し |
+| `Web.lean` | web 画面に返す答え（サーバーは `Exe/LabServer.lean`、画面側は Python 版と共通の [`web/lab.js`](../web/lab.js)） |
 
 ## Python 版との違い
 

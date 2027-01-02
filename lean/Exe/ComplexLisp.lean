@@ -12,17 +12,6 @@ def runLevel (name : String) (V : Type) [Kernel V] [Inhabited V] (sh : Names →
     IO.println s!"{name} level {level} -> {sh ns v} | eval steps {log.steps} | {fmt (((← IO.monoMsNow) - t).toFloat / 1000) 2}s"
     return (e, v, log.trace.reverse, ns)
 
-/-- 単位円板の上で、値の偏角を色相、絶対値を濃淡で描く。 -/
-def phase (h : Poly) (n : Nat) : Image :=
-  let h : Poly := h.takeWhile (·.1 < 3000)
-  render n n fun i j =>
-    let z : Cx := ⟨linspace (-1) 1 n i, linspace (-1) 1 n j⟩
-    if z.abs < 0.995 then
-      let w := h.at z
-      let l := (w.abs + 1e-12).log2
-      hsv (w.arg / (2 * pi)) 0.75 (0.55 + 0.45 * (l - l.floor))
-    else (11, 13, 18)
-
 def main : IO Unit := do
   let l1 := onLisp PROG
   let l2 := onLisp l1

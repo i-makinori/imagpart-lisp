@@ -14,6 +14,7 @@ VPY = VENV / ('Scripts/python.exe' if WIN else 'bin/python')
 ITEMS = [
  ('触って試す', None),
  ('実験室アプリ', '平面の写像、Lisp、λ項、アナログ回路、式当てを、ブラウザの画面で動かします。追加の部品は要りません。', 'open', 'public/index.html', [], None, None),
+ ('実験室アプリ（Python 版）', '上のアプリの Lisp と λ項を、Python が多項式の上で計算します。「止める」を押すまで動き続けます。', 'py', 'python/lab_server.py', ['--open'], None, None),
  ('議事録（PDF）', '議論のまとめ（公開版）を開きます。', 'open', 'docs/gijiroku.pdf', [], None, None),
  ('Lisp と函数', None),
  ('S式の零点', '深さ5以下のS式すべての零点と、埋め込みの射影を描きます。約1分かかります。', 'py', 'python/lisp_fractal.py', [], 'lisp_fractal.png', None),
